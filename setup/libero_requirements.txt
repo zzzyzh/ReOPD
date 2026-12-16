@@ -1,0 +1,7 @@
+bddl==1.0.1
+easydict==1.9
+gym==0.25.2
+matplotlib==3.5.3
+mujoco==3.4.0
+robomimic==0.2.0
+thop==0.1.1-2209072238

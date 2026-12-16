@@ -1,0 +1,155 @@
+# @package _global_
+# Qwen OFT policy defaults, selected independently of the training algorithm.
+
+actor_rollout_ref:
+  hybrid_engine: True
+  model:
+    vla: qwen-oft
+    model_name: qwen3_vl
+    input_model: null
+    action_mode: oft
+    action_token_len: 7
+    action_chunks_len: 8
+    resume: False
+    path: ~/models/deepseek-llm-7b-chat
+    external_lib: null
+    override_config: { }
+    enable_gradient_checkpointing: False
+    use_remove_padding: False
+    lora_rank: 0  # Set to positive value to enable LoRA (e.g., 32)
+    lora_alpha: 32  # LoRA scaling factor
+    target_modules: all-linear  
+  actor:
+    vla: ${actor_rollout_ref.model.vla}
+    action_mode: ${actor_rollout_ref.model.action_mode}
+    action_token_len: ${actor_rollout_ref.model.action_token_len}
+    action_chunks_len: ${actor_rollout_ref.model.action_chunks_len}
+    task_suite_name: ${actor_rollout_ref.rollout.task_suite_name}
+    use_proprio: ${actor_rollout_ref.rollout.use_proprio}
+    strategy: fsdp  # This is for backward-compatibility
+    traj_mini_batch_size: 16
+    ppo_mini_batch_size: 256
+    ppo_micro_batch_size: 64
+    use_dynamic_bsz: False
+    use_remove_padding: ${actor_rollout_ref.model.use_remove_padding}
+    ppo_max_token_len_per_gpu: 20480 # n * ${data.max_prompt_length} + ${data.max_response_length}
+    grad_clip: 1.0
+    clip_ratio_high: 0.28
+    clip_ratio_low: 0.2
+    entropy_coeff: 0.001
+    ppo_epochs: 1
+    shuffle: True
+    ulysses_sequence_parallel_size: 1 # sp size
+    num_images_in_input: 1
+    value_choice: prompt_last
+    attn_mode: separate
+    optim:
+      lr: 1e-6
+      value_head_lr: 1e-5
+      betas: [0.9, 0.999]
+      adam_dtype: fp32  # bf16 | fp32; fp32 keeps policy master weights and Adam moments in FP32.
+      weight_decay: 0.01
+      lr_warmup_steps_ratio: 0.  # shared: if > 0, BOTH actor and value head warm up on this (takes priority over the per-component ratios below)
+      actor_lr_warmup_steps_ratio: 0.  # actor-only warmup; used only when lr_warmup_steps_ratio == 0
+      value_head_lr_warmup_steps_ratio: 0.  # value-head-only warmup; used only when lr_warmup_steps_ratio == 0
+      min_lr_ratio: null   # only useful for warmup with cosine
+      warmup_style: constant  # select from constant/cosine
+      total_training_steps: -1  # must be override by program
+    fsdp_config:
+      wrap_policy:
+        # transformer_layer_cls_to_wrap: None
+        min_num_params: 0
+      param_offload: False
+      grad_offload: False
+      optimizer_offload: False
+      fsdp_size: -1
+    accumulation_no_sync: False
+    input_mode: ids
+  ref:
+    vla: ${actor_rollout_ref.model.vla}
+    action_mode: ${actor_rollout_ref.model.action_mode}
+    model_name: ${actor_rollout_ref.model.model_name}
+    action_token_len: ${actor_rollout_ref.model.action_token_len}
+    action_chunks_len: ${actor_rollout_ref.model.action_chunks_len}
+    value_choice: ${actor_rollout_ref.actor.value_choice}
+    attn_mode: ${actor_rollout_ref.actor.attn_mode}
+    fsdp_config:
+      param_offload: False
+      wrap_policy:
+        # transformer_layer_cls_to_wrap: None
+        min_num_params: 0
+      fsdp_size: -1
+    log_prob_micro_batch_size: 128
+    log_prob_use_dynamic_bsz: ${actor_rollout_ref.actor.use_dynamic_bsz}
+    log_prob_max_token_len_per_gpu: ${actor_rollout_ref.actor.ppo_max_token_len_per_gpu}
+    ulysses_sequence_parallel_size: ${actor_rollout_ref.actor.ulysses_sequence_parallel_size} # sp size
+  rollout:
+    vla: ${actor_rollout_ref.model.vla}
+    action_mode: ${actor_rollout_ref.model.action_mode}
+    model_name: ${actor_rollout_ref.model.model_name}
+    action_chunks_len: ${actor_rollout_ref.model.action_chunks_len}
+    experiment_name: None
+    unnorm_key: libero_10
+    twin2_task_config: demo_randomized
+    twin2_ckpt_setting: ${actor_rollout_ref.rollout.twin2_task_config}
+    twin2_instruction_type: unseen
+    micro_batch_size: 1
+    val_micro_batch_size: 8
+    model_family: ${actor_rollout_ref.model.vla}
+    task_suite_name: libero_10
+    num_steps_wait: 10
+    use_proprio: False
+    pretrained_checkpoint: None
+    center_crop: True
+    save_rollout_video: False
+    max_prompt_length: 512
+    num_images_in_input: 1  
+    name: vllm
+    temperature: 1.0
+    top_k: -1 # 0 for hf rollout, -1 for vllm rollout
+    top_p: 1
+    prompt_length: ${data.max_prompt_length}  # not use for opensource
+    response_length: ${data.max_response_length}
+    # for vllm rollout
+    dtype: bfloat16 # should align with FSDP
+    gpu_memory_utilization: 0.5
+    ignore_eos: False
+    enforce_eager: True
+    free_cache_engine: True
+    load_format: dummy_dtensor
+    tensor_model_parallel_size: 2
+    max_num_batched_tokens: 8192
+    max_num_seqs: 1024
+    log_prob_micro_batch_size: 128
+    log_prob_use_dynamic_bsz: ${actor_rollout_ref.actor.use_dynamic_bsz}
+    log_prob_max_token_len_per_gpu: ${actor_rollout_ref.actor.ppo_max_token_len_per_gpu}
+    # for hf rollout
+    do_sample: True
+    # number of responses (i.e. num sample times)
+    n: 1 # > 1 for grpo
+    data_status: None
+    action_token_len: ${actor_rollout_ref.model.action_token_len}
+    need_to_sub: 0
+    image_size: 256
+    libero_spatial_max_steps: 480
+    libero_object_max_steps: 480
+    libero_goal_max_steps: 480
+    libero_10_max_steps: 480
+    value_choice: prompt_last
+    bootstrap: none
+    attn_mode: separate
+    input_mode: ids
+
+algorithm:
+  gamma: 1.0
+  lam: 1.0
+  adv_estimator: gae
+  # now supports rloo. it treats different source of reward separately.
+  # TODO: it should also support different gamma for different rewards.
+  adv_params:
+    verifier_gamma: ${algorithm.gamma}
+    reward_model_gamma: ${algorithm.gamma}
+  kl_penalty: kl  # how to estimate kl divergence
+  kl_ctrl:
+    type: fixed
+    kl_coef: 0.001

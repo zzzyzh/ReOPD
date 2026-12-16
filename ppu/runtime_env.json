@@ -1,0 +1,21 @@
+{
+  "env_vars": {
+    "WANDB_BASE_URL": "https://api.bandw.top",
+    "NCCL_DEBUG": "WARN",
+    "RAY_memory_monitor_refresh_ms": "0",
+    "VLLM_ATTENTION_BACKEND": "XFORMERS",
+    "PYTORCH_ALLOC_CONF": "expandable_segments:True",
+    "TOKENIZERS_PARALLELISM": "true",
+    "PYOPENGL_PLATFORM": "egl",
+    "LIBERO_MP_START_METHOD": "spawn",
+    "LIBERO_PPU_RENDER": "1",
+    "LIBERO_MUJOCO_EGL_DEVICE_ID": "0",
+    "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+    "ROBOTWIN_DISABLE_RAY_TRACING": "1",
+    "ROBOTWIN_STEP_TIMEOUT_SECONDS": "3600",
+    "ROBOTWIN_CLEANUP_TIMEOUT_SECONDS": "1200"
+  },
+  "excludes": [
+    "*"
+  ]
+}

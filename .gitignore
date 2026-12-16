@@ -1,0 +1,15 @@
+__pycache__/
+
+# Local OIDN download and extraction cache.
+/setup/oidn/
+
+# RoboTwin is prepared locally by setup/robotwin_copy.sh.
+/verl/utils/envs/robotwin2/**
+!/verl/utils/envs/robotwin2/seeds/
+!/verl/utils/envs/robotwin2/seeds/**
+
+# Launcher defaults: experiment outputs, playground CKPT_ROOT, PPU LIBERO config.
+/data
+/outputs
+/ckpts
+/.libero/

@@ -1,0 +1,57 @@
+defaults:
+  - ppo_trainer
+  - _self_
+
+reward_model:
+  enable: False
+
+verifier:
+  reward_coef: 5
+
+algorithm:
+  gamma: 0.99
+  lam: 0.95
+  adv_estimator: gae
+  kl_ctrl:
+    kl_coef: 0.0
+
+actor_rollout_ref:
+  rollout:
+    temperature: 1.0  # must equal reopd.opd_temperature
+
+teacher:
+  micro_batch_size: 8
+  model:
+    path: null
+    model_name: qwen3_vl
+    vla: qwen-oft
+    external_lib: null
+    fsdp_config:
+      wrap_policy:
+        min_num_params: 0
+      param_offload: True
+      grad_offload: False
+
+reopd:
+  # RL/OPD weights per update, w_rl + w_opd = 1. w_opd moves from opd_start to opd_end along a
+  # tanh curve that reaches its midpoint at 1/4 of the fusion horizon; with the default endpoints
+  # the weights cross there. The term with the larger weight leads, and the other one keeps only
+  # the part that agrees with the sign of the leader.
+  strategy:
+    total_steps: null  # Fusion horizon (scripts: FUSION_EPOCHS); also the fresh-run actor/value warmup horizon.
+    # null falls back to trainer.total_epochs; launchers set the independent horizon explicitly.
+    # Hold endpoint weights afterwards. Native resume preserves the checkpoint's warmup horizon.
+    opd_start: 0.9  # w_opd at t = 0 (scripts: FUSION_START)
+    opd_end: 0.1  # w_opd at t = T - 1 (scripts: FUSION_END); opd_end <= opd_start
+    tanh_steepness: 6.0
+  # Teacher worker also returns its value head V_T(s) as teacher_values [B, T], used only
+  # for the critic/values/* diagnostics. Standalone OPD never reads it.
+  teacher_value: False
+  top_k: 0  # ReOPD fuses the teacher credit of the sampled actions only.
+  use_task_rewards: True
+  # Student temperature for every OPD-branch log-prob (snapshot and update).
+  # Must equal actor_rollout_ref.rollout.temperature: the executed actions are drawn at
+  # the rollout temperature and scored here without importance correction.
+  opd_temperature: 1.0
+  teacher_temperature: 1.0  # must equal opd_temperature
+  value_loss_weight: 1.0

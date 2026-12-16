@@ -1,0 +1,42 @@
+defaults:
+  - ppo_trainer
+  - _self_
+
+# OPD has a dedicated entrypoint and trainer.  No mode/rm_type/advantage selector is required.
+reward_model:
+  enable: False
+
+# OPD uses the teacher/student distillation reward directly and never applies policy KL.
+algorithm:
+  kl_ctrl:
+    kl_coef: 0.0
+
+teacher:
+  micro_batch_size: 8
+  data_status: null  # Flow: defaults to <teacher checkpoint>/../stats_data.json.
+  model:
+    path: null
+    model_name: qwen3_vl
+    vla: qwen-oft
+    external_lib: null
+    fsdp_config:
+      wrap_policy:
+        min_num_params: 0
+      param_offload: True
+      grad_offload: False
+
+opd:
+  # Flow requires top_k=0: Gaussian policies have no categorical support.
+  # OPD is token-only; top_k selects the sampled or candidate objective:
+  #   top_k=0  -> token_sample on the executed action bins, scored against the
+  #               pre-update OPD snapshot. No candidate support, and
+  #               use_task_rewards is rejected.
+  #   top_k>0  -> token_topk over the top_k_strategy support (up to 2*top_k
+  #               candidates for union); 256 covers the whole action vocabulary.
+  top_k: 64
+  # For intersection, empty token positions are skipped.
+  top_k_strategy: union  # only_stu | only_tch | intersection | union
+  # token_topk accepts all three weighting modes.
+  reward_weight_mode: student_p  # student_p | teacher_p | none
+  teacher_temperature: 1.0
+  use_task_rewards: False  # fixed off in OPD launchers; RL reward belongs to ReOPD
